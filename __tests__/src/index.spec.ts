@@ -6,6 +6,7 @@ import { Russian } from "l10n/ru";
 import { Instance, DayElement } from "types/instance";
 import { Options, DateRangeLimit } from "types/options";
 import confirmDatePlugin from "plugins/confirmDate/confirmDate";
+import rangePlugin from "plugins/rangePlugin";
 import { getDefaultHours, getPresetDateRange } from "utils/dates";
 
 flatpickr.defaultConfig.animate = false;
@@ -2098,6 +2099,218 @@ describe("flatpickr", () => {
 
         fp.set("preset", "last30days");
         expect(changeCount).toBeGreaterThan(0);
+      });
+    });
+
+    describe("UI integration - DOM updates after preset", () => {
+      const fixedNow = new Date(2024, 2, 15); // March 15, 2024 (Friday)
+
+      it("should render startRange and endRange classes after init with preset", () => {
+        const fp = createInstance({
+          preset: "thisMonth",
+          now: fixedNow,
+        });
+
+        const startRange = fp.days.querySelector(".startRange");
+        const endRange = fp.days.querySelector(".endRange");
+
+        expect(startRange).toBeTruthy();
+        expect(startRange?.textContent).toBe("1");
+        expect(endRange).toBeTruthy();
+        expect(endRange?.textContent).toBe("31");
+      });
+
+      it("should render selected elements (start and end) after init with preset", () => {
+        const fp = createInstance({
+          preset: "thisMonth",
+          now: fixedNow,
+        });
+
+        const selected = fp.days.querySelectorAll(".selected");
+        expect(selected.length).toBe(2);
+        expect(selected[0].textContent).toBe("1");
+        expect(selected[1].textContent).toBe("31");
+      });
+
+      it("should render inRange classes between start and end dates", () => {
+        const fp = createInstance({
+          preset: "last7days",
+          now: fixedNow,
+        });
+
+        const startDate = fp.selectedDates[0].getDate();
+        const endDate = fp.selectedDates[1].getDate();
+
+        const inRangeCount = fp.days.querySelectorAll(".inRange").length;
+        const expectedInRange = Math.max(0, endDate - startDate - 1);
+
+        expect(inRangeCount).toBeGreaterThanOrEqual(expectedInRange);
+      });
+
+      it("should update DOM with startRange/endRange when preset is set dynamically", () => {
+        const fp = createInstance({
+          mode: "range",
+          now: fixedNow,
+        });
+
+        expect(fp.days.querySelector(".startRange")).toBeNull();
+        expect(fp.days.querySelector(".endRange")).toBeNull();
+
+        fp.set("preset", "thisMonth");
+
+        const startRange = fp.days.querySelector(".startRange");
+        const endRange = fp.days.querySelector(".endRange");
+
+        expect(startRange).toBeTruthy();
+        expect(startRange?.textContent).toBe("1");
+        expect(endRange).toBeTruthy();
+        expect(endRange?.textContent).toBe("31");
+      });
+
+      it("should update DOM with selected elements when preset is set dynamically", () => {
+        const fp = createInstance({
+          mode: "range",
+          now: fixedNow,
+        });
+
+        expect(fp.days.querySelectorAll(".selected").length).toBe(0);
+
+        fp.set("preset", "lastMonth");
+
+        const selected = fp.days.querySelectorAll(".selected");
+        expect(selected.length).toBe(2);
+        expect(selected[0].textContent).toBe("1");
+        expect(selected[1].textContent).toBe("29");
+      });
+
+      it("should set currentMonth and currentYear correctly after preset init", () => {
+        const fp = createInstance({
+          preset: "lastMonth",
+          now: fixedNow,
+        });
+
+        expect(fp.currentMonth).toBe(1); // February
+        expect(fp.currentYear).toBe(2024);
+      });
+
+      it("should jump to correct month after setting preset dynamically", () => {
+        const fp = createInstance({
+          mode: "range",
+          now: fixedNow,
+        });
+
+        expect(fp.currentMonth).toBe(2); // March
+
+        fp.set("preset", "lastYear");
+
+        expect(fp.currentYear).toBe(2023);
+      });
+
+      it("should format input value with range separator after preset init", () => {
+        const fp = createInstance({
+          locale: "en",
+          preset: "thisMonth",
+          now: fixedNow,
+          dateFormat: "Y-m-d",
+        });
+
+        expect(fp.input.value).toBe("2024-03-01 to 2024-03-31");
+      });
+
+      it("should update input value when preset is changed dynamically", () => {
+        const fp = createInstance({
+          locale: "en",
+          mode: "range",
+          now: fixedNow,
+          dateFormat: "Y-m-d",
+        });
+
+        expect(fp.input.value).toBe("");
+
+        fp.set("preset", "today");
+
+        // When startDate and endDate are the same, flatpickr shows single date
+        expect(fp.input.value).toBe("2024-03-15");
+      });
+
+      it("should properly update DOM with new range classes when switching presets", () => {
+        const fp = createInstance({
+          preset: "thisMonth",
+          now: fixedNow,
+        });
+
+        const oldStart = fp.days.querySelector(".startRange")?.textContent;
+        const oldEnd = fp.days.querySelector(".endRange")?.textContent;
+        expect(oldStart).toBe("1");
+        expect(oldEnd).toBe("31");
+
+        fp.set("preset", "last7days");
+
+        const newStart = fp.days.querySelector(".startRange")?.textContent;
+        const newEnd = fp.days.querySelector(".endRange")?.textContent;
+        expect(newStart).toBe("9");
+        expect(newEnd).toBe("15");
+      });
+
+      it("should clear old range DOM classes and apply new ones when preset changes", () => {
+        const fp = createInstance({
+          preset: "thisMonth",
+          now: fixedNow,
+        });
+
+        expect(fp.days.querySelectorAll(".selected").length).toBe(2);
+
+        const date1 = fp.days.querySelector(".startRange");
+        expect(date1?.textContent).toBe("1");
+
+        fp.set("preset", "yesterday");
+
+        // When start and end are same day (yesterday), there's only 1 selected element
+        const selected = fp.days.querySelectorAll(".selected");
+        expect(selected.length).toBeGreaterThanOrEqual(1);
+        expect(selected[0].textContent).toBe("14");
+        // Verify both startRange and endRange point to the same date
+        const startRange = fp.days.querySelector(".startRange");
+        const endRange = fp.days.querySelector(".endRange");
+        expect(startRange?.textContent).toBe("14");
+        expect(endRange?.textContent).toBe("14");
+      });
+    });
+
+    describe("UI integration with rangePlugin", () => {
+      const fixedNow = new Date(2024, 5, 15); // June 15, 2024
+
+      it("should populate second input value after preset init", () => {
+        const secondInput = document.createElement("input");
+        const fp = createInstance({
+          locale: "en",
+          plugins: [rangePlugin({ input: secondInput })],
+          preset: "last7days",
+          now: fixedNow,
+          dateFormat: "Y-m-d",
+        });
+
+        expect(fp._input.value).toBe("2024-06-09");
+        expect(secondInput.value).toBe("2024-06-15");
+      });
+
+      it("should update both inputs when preset is set dynamically", () => {
+        const secondInput = document.createElement("input");
+        const fp = createInstance({
+          locale: "en",
+          plugins: [rangePlugin({ input: secondInput })],
+          mode: "range",
+          now: fixedNow,
+          dateFormat: "Y-m-d",
+        });
+
+        expect(fp._input.value).toBe("");
+        expect(secondInput.value).toBe("");
+
+        fp.set("preset", "thisMonth");
+
+        expect(fp._input.value).toBe("2024-06-01");
+        expect(secondInput.value).toBe("2024-06-30");
       });
     });
   });

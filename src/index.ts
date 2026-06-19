@@ -2582,6 +2582,15 @@ function FlatpickrInstance(
 
     if (preloadedDate) setSelectedDate(preloadedDate, self.config.dateFormat);
 
+    if (self.config.preset && !self.selectedDates.length) {
+      const [startDate, endDate] = getPresetDateRange(
+        self.config.preset,
+        self.now,
+        self.l10n.firstDayOfWeek
+      );
+      setSelectedDate([startDate, endDate], self.config.dateFormat);
+    }
+
     self._initialDate =
       self.selectedDates.length > 0
         ? self.selectedDates[0]
@@ -2616,15 +2625,6 @@ function FlatpickrInstance(
       (self.config.maxDate.getHours() > 0 ||
         self.config.maxDate.getMinutes() > 0 ||
         self.config.maxDate.getSeconds() > 0);
-
-    if (self.config.preset && !self.selectedDates.length) {
-      const [startDate, endDate] = getPresetDateRange(
-        self.config.preset,
-        self.now,
-        self.l10n.firstDayOfWeek
-      );
-      setSelectedDate([startDate, endDate], self.config.dateFormat);
-    }
   }
 
   function applyPreset() {
