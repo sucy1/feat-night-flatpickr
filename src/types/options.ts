@@ -8,6 +8,18 @@ export type DateLimit<D = DateOption> =
   | DateRangeLimit<D>
   | ((date: Date) => boolean);
 
+export type PresetDateRange =
+  | "last7days"
+  | "last30days"
+  | "thisMonth"
+  | "lastMonth"
+  | "today"
+  | "yesterday"
+  | "thisWeek"
+  | "lastWeek"
+  | "thisYear"
+  | "lastYear";
+
 export type Hook = (
   dates: Date[],
   currentDateString: string,
@@ -171,6 +183,9 @@ By default, Flatpickr utilizes native datetime widgets unless certain options (e
   /* Date selection mode, defaults to "single" */
   mode: "single" | "multiple" | "range" | "time";
 
+  /* Preset date range for range mode */
+  preset: PresetDateRange;
+
   /* How the month selector in the calendar should be shown */
   monthSelectorType: "dropdown" | "static";
 
@@ -313,6 +328,7 @@ export interface ParsedOptions {
   minuteIncrement: number;
   mode: BaseOptions["mode"];
   monthSelectorType: string;
+  preset?: PresetDateRange;
   nextArrow: string;
   noCalendar: boolean;
   now: Date;
@@ -394,6 +410,7 @@ export const defaults: ParsedOptions = {
   minuteIncrement: 5,
   mode: "single",
   monthSelectorType: "dropdown",
+  preset: undefined,
   nextArrow:
     "<svg version='1.1' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 17 17'><g></g><path d='M13.207 8.472l-7.854 7.854-0.707-0.707 7.146-7.146-7.146-7.148 0.707-0.707 7.854 7.854z' /></svg>",
   noCalendar: false,

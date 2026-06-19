@@ -32,6 +32,7 @@ import {
   getDefaultHours,
   calculateSecondsSinceMidnight,
   parseSeconds,
+  getPresetDateRange,
 } from "./utils/dates";
 
 import { tokenRegex, monthToStr } from "./utils/formatting";
@@ -2096,6 +2097,10 @@ function FlatpickrInstance(
         self.config[boolOpts[i]] === true ||
         self.config[boolOpts[i]] === "true";
 
+    if (self.config.preset) {
+      self.config.mode = "range";
+    }
+
     HOOKS.filter((hook) => self.config[hook] !== undefined).forEach((hook) => {
       self.config[hook] = arrayify(self.config[hook] || []).map(bindToInstance);
     });
@@ -2419,6 +2424,7 @@ function FlatpickrInstance(
     minDate: [jumpToDate],
     maxDate: [jumpToDate],
     positionElement: [updatePositionElement],
+    preset: [applyPreset],
     clickOpens: [
       () => {
         if (self.config.clickOpens === true) {
@@ -2610,6 +2616,31 @@ function FlatpickrInstance(
       (self.config.maxDate.getHours() > 0 ||
         self.config.maxDate.getMinutes() > 0 ||
         self.config.maxDate.getSeconds() > 0);
+
+    if (self.config.preset && !self.selectedDates.length) {
+      const [startDate, endDate] = getPresetDateRange(
+        self.config.preset,
+        self.now,
+        self.l10n.firstDayOfWeek
+      );
+      setSelectedDate([startDate, endDate], self.config.dateFormat);
+    }
+  }
+
+  function applyPreset() {
+    if (!self.config.preset) return;
+
+    if (self.config.mode !== "range") {
+      self.config.mode = "range";
+    }
+
+    const [startDate, endDate] = getPresetDateRange(
+      self.config.preset,
+      self.now,
+      self.l10n.firstDayOfWeek
+    );
+
+    self.setDate([startDate, endDate], true);
   }
 
   function setupInputs() {

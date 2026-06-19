@@ -69,6 +69,18 @@ export const english: Locale = {
   hourAriaLabel: "Hour",
   minuteAriaLabel: "Minute",
   time_24hr: false,
+  presets: {
+    today: "Today",
+    yesterday: "Yesterday",
+    thisWeek: "This Week",
+    lastWeek: "Last Week",
+    thisMonth: "This Month",
+    lastMonth: "Last Month",
+    thisYear: "This Year",
+    lastYear: "Last Year",
+    last7days: "Last 7 Days",
+    last30days: "Last 30 Days",
+  },
 };
 
 export default english;

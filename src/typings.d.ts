@@ -9,6 +9,7 @@ import {
   DateOption as _DateOption,
   DateRangeLimit as _DateRangeLimit,
   Plugin as _Plugin,
+  PresetDateRange as _PresetDateRange,
 } from "./types/options";
 
 import {
@@ -33,6 +34,7 @@ declare namespace flatpickr {
     export type DateOption = _DateOption;
     export type DateRangeLimit = _DateRangeLimit;
     export type Plugin = _Plugin;
+    export type PresetDateRange = _PresetDateRange;
     export type LocaleKey = _LocaleKey;
   }
 }

@@ -1,4 +1,5 @@
 import { Locale } from "../types/locale";
+import { PresetDateRange } from "../types/options";
 import {
   tokenRegex,
   RevFormatFn,
@@ -205,4 +206,112 @@ export function getDefaultHours(config: ParsedOptions) {
   }
 
   return { hours, minutes, seconds };
+}
+
+function startOfDay(date: Date): Date {
+  const d = new Date(date.getTime());
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+function endOfDay(date: Date): Date {
+  const d = new Date(date.getTime());
+  d.setHours(23, 59, 59, 999);
+  return d;
+}
+
+function startOfWeek(date: Date, firstDayOfWeek: number): Date {
+  const d = startOfDay(date);
+  const day = d.getDay();
+  const diff = (day - firstDayOfWeek + 7) % 7;
+  d.setDate(d.getDate() - diff);
+  return d;
+}
+
+function endOfWeek(date: Date, firstDayOfWeek: number): Date {
+  const d = startOfWeek(date, firstDayOfWeek);
+  d.setDate(d.getDate() + 6);
+  return endOfDay(d);
+}
+
+function startOfMonth(date: Date): Date {
+  const d = new Date(date.getFullYear(), date.getMonth(), 1);
+  return startOfDay(d);
+}
+
+function endOfMonth(date: Date): Date {
+  const d = new Date(date.getFullYear(), date.getMonth() + 1, 0);
+  return endOfDay(d);
+}
+
+function startOfYear(date: Date): Date {
+  const d = new Date(date.getFullYear(), 0, 1);
+  return startOfDay(d);
+}
+
+function endOfYear(date: Date): Date {
+  const d = new Date(date.getFullYear(), 11, 31);
+  return endOfDay(d);
+}
+
+export function getPresetDateRange(
+  preset: PresetDateRange,
+  now: Date = new Date(),
+  firstDayOfWeek: number = 0
+): [Date, Date] {
+  const today = startOfDay(now);
+
+  switch (preset) {
+    case "today":
+      return [today, endOfDay(today)];
+
+    case "yesterday": {
+      const yesterday = new Date(today);
+      yesterday.setDate(yesterday.getDate() - 1);
+      return [startOfDay(yesterday), endOfDay(yesterday)];
+    }
+
+    case "thisWeek":
+      return [startOfWeek(today, firstDayOfWeek), endOfWeek(today, firstDayOfWeek)];
+
+    case "lastWeek": {
+      const lastWeekToday = new Date(today);
+      lastWeekToday.setDate(lastWeekToday.getDate() - 7);
+      return [
+        startOfWeek(lastWeekToday, firstDayOfWeek),
+        endOfWeek(lastWeekToday, firstDayOfWeek),
+      ];
+    }
+
+    case "thisMonth":
+      return [startOfMonth(today), endOfMonth(today)];
+
+    case "lastMonth": {
+      const lastMonthDate = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      return [startOfMonth(lastMonthDate), endOfMonth(lastMonthDate)];
+    }
+
+    case "thisYear":
+      return [startOfYear(today), endOfYear(today)];
+
+    case "lastYear": {
+      const lastYearDate = new Date(today.getFullYear() - 1, 0, 1);
+      return [startOfYear(lastYearDate), endOfYear(lastYearDate)];
+    }
+
+    case "last7days": {
+      const sevenDaysAgo = new Date(today);
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+      return [startOfDay(sevenDaysAgo), endOfDay(today)];
+    }
+
+    case "last30days": {
+      const thirtyDaysAgo = new Date(today);
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 29);
+      return [startOfDay(thirtyDaysAgo), endOfDay(today)];
+    }
+
+    default:
+      return [today, today];
+  }
 }

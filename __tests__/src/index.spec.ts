@@ -6,7 +6,7 @@ import { Russian } from "l10n/ru";
 import { Instance, DayElement } from "types/instance";
 import { Options, DateRangeLimit } from "types/options";
 import confirmDatePlugin from "plugins/confirmDate/confirmDate";
-import { getDefaultHours } from "utils/dates";
+import { getDefaultHours, getPresetDateRange } from "utils/dates";
 
 flatpickr.defaultConfig.animate = false;
 flatpickr.defaultConfig.closeOnSelect = true;
@@ -1917,6 +1917,187 @@ describe("flatpickr", () => {
         fp._input.focus();
         simulate("blur", fp._input);
         expect(timesFired).toEqual(0);
+      });
+    });
+  });
+
+  describe("preset", () => {
+    describe("getPresetDateRange utility", () => {
+      const referenceDate = new Date(2024, 5, 15); // June 15, 2024 (Saturday)
+
+      it("should return today's range for 'today' preset", () => {
+        const [start, end] = getPresetDateRange("today", referenceDate);
+        expect(start.getFullYear()).toBe(2024);
+        expect(start.getMonth()).toBe(5);
+        expect(start.getDate()).toBe(15);
+        expect(start.getHours()).toBe(0);
+        expect(start.getMinutes()).toBe(0);
+        expect(end.getHours()).toBe(23);
+        expect(end.getMinutes()).toBe(59);
+      });
+
+      it("should return yesterday's range for 'yesterday' preset", () => {
+        const [start, end] = getPresetDateRange("yesterday", referenceDate);
+        expect(start.getDate()).toBe(14);
+        expect(end.getDate()).toBe(14);
+      });
+
+      it("should return last 7 days range for 'last7days' preset", () => {
+        const [start, end] = getPresetDateRange("last7days", referenceDate);
+        expect(start.getDate()).toBe(9);
+        expect(end.getDate()).toBe(15);
+      });
+
+      it("should return last 30 days range for 'last30days' preset", () => {
+        const [start, end] = getPresetDateRange("last30days", referenceDate);
+        expect(start.getMonth()).toBe(4);
+        expect(start.getDate()).toBe(17);
+        expect(end.getDate()).toBe(15);
+      });
+
+      it("should return this month range for 'thisMonth' preset", () => {
+        const [start, end] = getPresetDateRange("thisMonth", referenceDate);
+        expect(start.getDate()).toBe(1);
+        expect(start.getMonth()).toBe(5);
+        expect(end.getDate()).toBe(30);
+        expect(end.getMonth()).toBe(5);
+      });
+
+      it("should return last month range for 'lastMonth' preset", () => {
+        const [start, end] = getPresetDateRange("lastMonth", referenceDate);
+        expect(start.getDate()).toBe(1);
+        expect(start.getMonth()).toBe(4);
+        expect(end.getDate()).toBe(31);
+        expect(end.getMonth()).toBe(4);
+      });
+
+      it("should return this week range respecting firstDayOfWeek", () => {
+        const [startSun, endSun] = getPresetDateRange("thisWeek", referenceDate, 0);
+        expect(startSun.getDay()).toBe(0);
+        expect(endSun.getDay()).toBe(6);
+
+        const [startMon, endMon] = getPresetDateRange("thisWeek", referenceDate, 1);
+        expect(startMon.getDay()).toBe(1);
+        expect(endMon.getDay()).toBe(0);
+      });
+
+      it("should return this year range for 'thisYear' preset", () => {
+        const [start, end] = getPresetDateRange("thisYear", referenceDate);
+        expect(start.getFullYear()).toBe(2024);
+        expect(start.getMonth()).toBe(0);
+        expect(start.getDate()).toBe(1);
+        expect(end.getFullYear()).toBe(2024);
+        expect(end.getMonth()).toBe(11);
+        expect(end.getDate()).toBe(31);
+      });
+
+      it("should return last year range for 'lastYear' preset", () => {
+        const [start, end] = getPresetDateRange("lastYear", referenceDate);
+        expect(start.getFullYear()).toBe(2023);
+        expect(start.getMonth()).toBe(0);
+        expect(start.getDate()).toBe(1);
+        expect(end.getFullYear()).toBe(2023);
+        expect(end.getMonth()).toBe(11);
+        expect(end.getDate()).toBe(31);
+      });
+    });
+
+    describe("initialization with preset option", () => {
+      const fixedNow = new Date(2024, 5, 15);
+
+      it("should set mode to 'range' when preset is provided", () => {
+        const fp = createInstance({
+          preset: "last7days",
+          now: fixedNow,
+        });
+        expect(fp.config.mode).toBe("range");
+      });
+
+      it("should set selected dates based on preset", () => {
+        const fp = createInstance({
+          preset: "last7days",
+          now: fixedNow,
+        });
+        expect(fp.selectedDates.length).toBe(2);
+        expect(fp.selectedDates[0].getDate()).toBe(9);
+        expect(fp.selectedDates[1].getDate()).toBe(15);
+      });
+
+      it("should work with 'thisMonth' preset", () => {
+        const fp = createInstance({
+          preset: "thisMonth",
+          now: fixedNow,
+        });
+        expect(fp.selectedDates.length).toBe(2);
+        expect(fp.selectedDates[0].getDate()).toBe(1);
+        expect(fp.selectedDates[0].getMonth()).toBe(5);
+        expect(fp.selectedDates[1].getDate()).toBe(30);
+        expect(fp.selectedDates[1].getMonth()).toBe(5);
+      });
+
+      it("should work with 'lastMonth' preset", () => {
+        const fp = createInstance({
+          preset: "lastMonth",
+          now: fixedNow,
+        });
+        expect(fp.selectedDates.length).toBe(2);
+        expect(fp.selectedDates[0].getDate()).toBe(1);
+        expect(fp.selectedDates[0].getMonth()).toBe(4);
+        expect(fp.selectedDates[1].getDate()).toBe(31);
+        expect(fp.selectedDates[1].getMonth()).toBe(4);
+      });
+
+      it("should not override defaultDate if already set", () => {
+        const fp = createInstance({
+          preset: "last7days",
+          defaultDate: ["2024-01-01", "2024-01-07"],
+          now: fixedNow,
+        });
+        expect(fp.selectedDates[0].getFullYear()).toBe(2024);
+        expect(fp.selectedDates[0].getMonth()).toBe(0);
+        expect(fp.selectedDates[0].getDate()).toBe(1);
+      });
+    });
+
+    describe("setting preset dynamically via set()", () => {
+      const fixedNow = new Date(2024, 5, 15);
+
+      it("should update selected dates when preset is set", () => {
+        const fp = createInstance({
+          mode: "range",
+          now: fixedNow,
+        });
+        expect(fp.selectedDates.length).toBe(0);
+
+        fp.set("preset", "last7days");
+        expect(fp.selectedDates.length).toBe(2);
+        expect(fp.selectedDates[0].getDate()).toBe(9);
+        expect(fp.selectedDates[1].getDate()).toBe(15);
+      });
+
+      it("should change mode to 'range' when preset is set dynamically", () => {
+        const fp = createInstance({
+          mode: "single",
+          now: fixedNow,
+        });
+        expect(fp.config.mode).toBe("single");
+
+        fp.set("preset", "thisMonth");
+        expect(fp.config.mode).toBe("range");
+        expect(fp.selectedDates.length).toBe(2);
+      });
+
+      it("should trigger onChange when preset is set", () => {
+        let changeCount = 0;
+        const fp = createInstance({
+          mode: "range",
+          now: fixedNow,
+          onChange: () => changeCount++,
+        });
+        expect(changeCount).toBe(0);
+
+        fp.set("preset", "last30days");
+        expect(changeCount).toBeGreaterThan(0);
       });
     });
   });
