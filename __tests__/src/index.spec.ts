@@ -2100,6 +2100,180 @@ describe("flatpickr", () => {
         fp.set("preset", "last30days");
         expect(changeCount).toBeGreaterThan(0);
       });
+
+      it("should NOT trigger onChange on initialization with preset", () => {
+        let changeCount = 0;
+        createInstance({
+          preset: "thisMonth",
+          now: fixedNow,
+          onChange: () => changeCount++,
+        });
+        // Initial date setting via preset should not fire onChange
+        expect(changeCount).toBe(0);
+      });
+
+      it("should pass correct arguments to onChange callback", () => {
+        let receivedArgs: any[] | null = null;
+        const onChange = jest.fn((...args: any[]) => {
+          receivedArgs = args;
+        });
+        const fp = createInstance({
+          locale: "en",
+          mode: "range",
+          now: fixedNow,
+          dateFormat: "Y-m-d",
+          onChange,
+        });
+
+        fp.set("preset", "last7days");
+
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(receivedArgs).not.toBeNull();
+        const [selectedDates, valueStr, instance] = receivedArgs!;
+        expect(selectedDates).toHaveLength(2);
+        expect(selectedDates[0].getDate()).toBe(9); // June 9
+        expect(selectedDates[1].getDate()).toBe(15); // June 15
+        expect(valueStr).toBe("2024-06-09 to 2024-06-15");
+        expect(instance).toBe(fp);
+      });
+
+      it("should trigger onChange once per preset change", () => {
+        let changeCount = 0;
+        const fp = createInstance({
+          mode: "range",
+          now: fixedNow,
+          onChange: () => changeCount++,
+        });
+
+        fp.set("preset", "last7days");
+        expect(changeCount).toBe(1);
+
+        fp.set("preset", "thisMonth");
+        expect(changeCount).toBe(2);
+
+        fp.set("preset", "lastMonth");
+        expect(changeCount).toBe(3);
+      });
+
+      it("should still trigger onChange even when switching to same preset", () => {
+        let changeCount = 0;
+        const fp = createInstance({
+          mode: "range",
+          now: fixedNow,
+          onChange: () => changeCount++,
+        });
+
+        fp.set("preset", "thisMonth");
+        expect(changeCount).toBe(1);
+
+        fp.set("preset", "thisMonth");
+        expect(changeCount).toBe(2);
+      });
+
+      it("should dispatch DOM 'change' event on input element", () => {
+        const fp = createInstance({
+          mode: "range",
+          now: fixedNow,
+        });
+        const changeHandler = jest.fn();
+        fp.input.addEventListener("change", changeHandler);
+
+        fp.set("preset", "thisMonth");
+
+        expect(changeHandler).toHaveBeenCalledTimes(1);
+      });
+
+      it("should dispatch DOM 'input' event on input element", () => {
+        const fp = createInstance({
+          mode: "range",
+          now: fixedNow,
+        });
+        const inputHandler = jest.fn();
+        fp.input.addEventListener("input", inputHandler);
+
+        fp.set("preset", "last7days");
+
+        expect(inputHandler).toHaveBeenCalledTimes(1);
+      });
+
+      it("should trigger onChange after mode is switched from single to range by preset", () => {
+        let changeCount = 0;
+        let receivedDates: Date[] | null = null;
+        const fp = createInstance({
+          mode: "single",
+          now: fixedNow,
+          onChange: (selectedDates: Date[]) => {
+            changeCount++;
+            receivedDates = selectedDates;
+          },
+        });
+        expect(fp.config.mode).toBe("single");
+
+        fp.set("preset", "thisMonth");
+
+        expect(fp.config.mode).toBe("range");
+        expect(changeCount).toBe(1);
+        expect(receivedDates).toHaveLength(2);
+      });
+
+      it("should work with multiple onChange handlers", () => {
+        let callCount1 = 0;
+        let callCount2 = 0;
+        const fp = createInstance({
+          mode: "range",
+          now: fixedNow,
+          onChange: [() => callCount1++, () => callCount2++],
+        });
+
+        fp.set("preset", "yesterday");
+
+        expect(callCount1).toBe(1);
+        expect(callCount2).toBe(1);
+      });
+
+      it("should have correct selectedDates when onChange fires for 'today' preset", () => {
+        let receivedDates: Date[] | null = null;
+        const fp = createInstance({
+          mode: "range",
+          now: fixedNow,
+          onChange: (selectedDates: Date[]) => {
+            receivedDates = selectedDates;
+          },
+        });
+
+        fp.set("preset", "today");
+
+        expect(receivedDates).not.toBeNull();
+        expect(receivedDates).toHaveLength(2);
+        // Start and end should be the same day for 'today'
+        expect(receivedDates![0].getFullYear()).toBe(2024);
+        expect(receivedDates![0].getMonth()).toBe(5);
+        expect(receivedDates![0].getDate()).toBe(15);
+        expect(receivedDates![1].getFullYear()).toBe(2024);
+        expect(receivedDates![1].getMonth()).toBe(5);
+        expect(receivedDates![1].getDate()).toBe(15);
+      });
+
+      it("should trigger onChange with correct dates for 'lastYear' preset", () => {
+        let receivedDates: Date[] | null = null;
+        const fp = createInstance({
+          mode: "range",
+          now: fixedNow,
+          onChange: (selectedDates: Date[]) => {
+            receivedDates = selectedDates;
+          },
+        });
+
+        fp.set("preset", "lastYear");
+
+        expect(receivedDates).not.toBeNull();
+        expect(receivedDates![0].getFullYear()).toBe(2023);
+        expect(receivedDates![0].getMonth()).toBe(0);
+        expect(receivedDates![0].getDate()).toBe(1);
+        expect(receivedDates![1].getFullYear()).toBe(2023);
+        expect(receivedDates![1].getMonth()).toBe(11);
+        expect(receivedDates![1].getDate()).toBe(31);
+      });
     });
 
     describe("UI integration - DOM updates after preset", () => {
